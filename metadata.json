@@ -1,0 +1,6 @@
+{
+  "name": "Fast Like a Cheetah",
+  "description": "3D third-person cheetah racing game across the savanna, sunset plains, and night desert.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

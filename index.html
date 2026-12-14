@@ -258,12 +258,63 @@
       font-weight: 600;
     }
 
-    /* Level Select Grid */
+    /* Tier Switcher & Level Select Grid */
+    .tier-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 12px 0 4px 0;
+    }
+
+    .tier-tabs {
+      display: inline-flex;
+      flex-wrap: wrap;
+      background: rgba(10, 14, 19, 0.9);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .tier-tab {
+      min-height: 38px;
+      padding: 6px 12px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-body);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+
+    .tier-tab.active {
+      background: var(--accent-amber);
+      color: #0b0f14;
+    }
+
+    .tier-tab:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .tier-progress-text {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--accent-amber-bright);
+      font-variant-numeric: tabular-nums;
+    }
+
     .level-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 14px;
-      margin: 18px 0 22px 0;
+      margin: 14px 0 22px 0;
     }
 
     @media (max-width: 680px) {
@@ -841,8 +892,12 @@
     <!-- Level Select -->
     <section id="screen-levels" class="screen hidden" aria-label="Select Track">
       <div class="panel panel-wide">
-        <h2 class="section-heading">Choose Your Track</h2>
-        <p class="subtitle" style="margin-bottom: 6px;">Finish 1st or 2nd to unlock the next track. First across the line claims victory.</p>
+        <h2 id="levels-heading" class="section-heading">Choose Your Track</h2>
+        <p id="levels-subtitle" class="subtitle" style="margin-bottom: 6px;">Win 1st place in all 3 biomes to unlock the next difficulty tier.</p>
+        <div class="tier-bar">
+          <div id="tier-tabs" class="tier-tabs" role="tablist" aria-label="Biome Difficulty Tiers"></div>
+          <div id="tier-progress-text" class="tier-progress-text">0 / 3 Won</div>
+        </div>
         <div id="level-grid" class="level-grid"></div>
         <div class="btn-row">
           <button id="btn-levels-back" class="btn btn-ghost" type="button">Back to Menu</button>
@@ -1037,9 +1092,17 @@
 
     const LANE_X = [-CONFIG.LANE_WIDTH, 0, CONFIG.LANE_WIDTH];
 
+    const TIERS = [
+      { id: 1, name: 'Tier 1 · Wilderness', badge: 'Standard', description: 'Win 1st place in all 3 biomes to refresh into much harder tracks.' },
+      { id: 2, name: 'Tier 2 · Apex Gauntlet', badge: 'Much Harder', description: 'Faster pace, denser hazards, and smarter rivals. Win all 3 to unlock the final tier.' },
+      { id: 3, name: 'Tier 3 · Legend Trials', badge: 'Highest Difficulty', description: 'Maximum velocity, relentless obstacles, and apex AI cheetahs.' }
+    ];
+
     const LEVELS = [
+      // TIER 1: WILDERNESS CIRCUIT
       {
         id: 1,
+        tier: 1,
         name: 'Savanna',
         subtitle: 'Golden midday grasslands',
         difficultyLabel: 'Normal',
@@ -1059,6 +1122,7 @@
         trackEdgeColor: '#8d5b2d',
         plainColor: '#b89a45',
         grassTint: 0xa49635,
+        canopyColor: 0x4f7c33,
         mountainColor: 0x6c888f,
         cloudColor: 0xffffff,
         hasStars: false,
@@ -1067,10 +1131,15 @@
         rowSpacingMin: 31,
         rowSpacingMax: 41,
         doubleObstacleChance: 0.25,
-        aiSpeedScale: 0.95
+        pickupEvery: 2,
+        paceScale: 1.00,
+        aiSpeedScale: 0.95,
+        aiSkillBonus: 0.00,
+        aiSprintBonus: 0.00
       },
       {
         id: 2,
+        tier: 1,
         name: 'Sunset Plains',
         subtitle: 'Warm amber dusk & dense scrub',
         difficultyLabel: 'Fast',
@@ -1090,6 +1159,7 @@
         trackEdgeColor: '#693722',
         plainColor: '#8f5934',
         grassTint: 0x874e2a,
+        canopyColor: 0x5c6e2c,
         mountainColor: 0x4b2f45,
         cloudColor: 0xffb38a,
         hasStars: false,
@@ -1098,10 +1168,15 @@
         rowSpacingMin: 26,
         rowSpacingMax: 35,
         doubleObstacleChance: 0.42,
-        aiSpeedScale: 1.00
+        pickupEvery: 2,
+        paceScale: 1.00,
+        aiSpeedScale: 1.00,
+        aiSkillBonus: 0.02,
+        aiSprintBonus: 0.04
       },
       {
         id: 3,
+        tier: 1,
         name: 'Night Desert',
         subtitle: 'Moonlit dunes & rapid hazards',
         difficultyLabel: 'Intense',
@@ -1121,6 +1196,7 @@
         trackEdgeColor: '#393b52',
         plainColor: '#3e425b',
         grassTint: 0x445169,
+        canopyColor: 0x2d4a3a,
         mountainColor: 0x172038,
         cloudColor: 0x455880,
         hasStars: true,
@@ -1129,7 +1205,237 @@
         rowSpacingMin: 22,
         rowSpacingMax: 30,
         doubleObstacleChance: 0.56,
-        aiSpeedScale: 1.05
+        pickupEvery: 2,
+        paceScale: 1.00,
+        aiSpeedScale: 1.05,
+        aiSkillBonus: 0.04,
+        aiSprintBonus: 0.08
+      },
+
+      // TIER 2: APEX GAUNTLET (MUCH HARDER BIOMES)
+      {
+        id: 4,
+        tier: 2,
+        name: 'Scorched Canyon',
+        subtitle: 'Blazing red-rock badlands & heat haze',
+        difficultyLabel: 'Hard',
+        skyTop: 0x5c1914,
+        skyMid: 0xc24121,
+        skyHorizon: 0xf79d4d,
+        fogColor: 0xd96b38,
+        fogNear: 58,
+        fogFar: 225,
+        sunColor: 0xffb36b,
+        sunIntensity: 2.2,
+        sunPos: [25, 44, -130],
+        hemiSky: 0xffa66b,
+        hemiGround: 0x612719,
+        hemiIntensity: 0.9,
+        trackColor: '#8c3d27',
+        trackEdgeColor: '#5c2416',
+        plainColor: '#a64d2d',
+        grassTint: 0x8a4822,
+        canopyColor: 0x704224,
+        mountainColor: 0x59221d,
+        cloudColor: 0xffb580,
+        hasStars: false,
+        sunDiscColor: 0xffe0a3,
+        swatchGradient: 'linear-gradient(90deg, #991b1b, #f59e0b)',
+        rowSpacingMin: 19,
+        rowSpacingMax: 26,
+        doubleObstacleChance: 0.66,
+        pickupEvery: 3,
+        paceScale: 1.08,
+        aiSpeedScale: 1.06,
+        aiSkillBonus: 0.05,
+        aiSprintBonus: 0.12
+      },
+      {
+        id: 5,
+        tier: 2,
+        name: 'Monsoon Marsh',
+        subtitle: 'Stormy floodplains & thick mist',
+        difficultyLabel: 'Very Hard',
+        skyTop: 0x0f2027,
+        skyMid: 0x203a43,
+        skyHorizon: 0x4d6b73,
+        fogColor: 0x3b5861,
+        fogNear: 48,
+        fogFar: 205,
+        sunColor: 0xa6d8e3,
+        sunIntensity: 1.5,
+        sunPos: [-30, 56, -90],
+        hemiSky: 0x6ea0ad,
+        hemiGround: 0x22332d,
+        hemiIntensity: 0.95,
+        trackColor: '#3f4b48',
+        trackEdgeColor: '#283330',
+        plainColor: '#2d453b',
+        grassTint: 0x2f5e47,
+        canopyColor: 0x1f4738,
+        mountainColor: 0x1c2c33,
+        cloudColor: 0x4f6870,
+        hasStars: false,
+        sunDiscColor: 0xc2e6f0,
+        swatchGradient: 'linear-gradient(90deg, #0f766e, #64748b)',
+        rowSpacingMin: 18,
+        rowSpacingMax: 24,
+        doubleObstacleChance: 0.72,
+        pickupEvery: 3,
+        paceScale: 1.10,
+        aiSpeedScale: 1.08,
+        aiSkillBonus: 0.06,
+        aiSprintBonus: 0.15
+      },
+      {
+        id: 6,
+        tier: 2,
+        name: 'Volcanic Ridge',
+        subtitle: 'Ember horizon & dark basalt runs',
+        difficultyLabel: 'Brutal',
+        skyTop: 0x12090c,
+        skyMid: 0x3b1219,
+        skyHorizon: 0x992b1d,
+        fogColor: 0x4a1918,
+        fogNear: 50,
+        fogFar: 210,
+        sunColor: 0xff6b3d,
+        sunIntensity: 1.85,
+        sunPos: [10, 28, -170],
+        hemiSky: 0xd94e34,
+        hemiGround: 0x1f191c,
+        hemiIntensity: 0.9,
+        trackColor: '#3b373c',
+        trackEdgeColor: '#211e22',
+        plainColor: '#2b2528',
+        grassTint: 0x592c25,
+        canopyColor: 0x3b2622,
+        mountainColor: 0x1c1417,
+        cloudColor: 0x5c2b28,
+        hasStars: true,
+        sunDiscColor: 0xff5a26,
+        swatchGradient: 'linear-gradient(90deg, #450a0a, #ef4444)',
+        rowSpacingMin: 17,
+        rowSpacingMax: 23,
+        doubleObstacleChance: 0.77,
+        pickupEvery: 3,
+        paceScale: 1.12,
+        aiSpeedScale: 1.09,
+        aiSkillBonus: 0.07,
+        aiSprintBonus: 0.18
+      },
+
+      // TIER 3: LEGEND TRIALS (HIGHEST DIFFICULTY IN THE GAME)
+      {
+        id: 7,
+        tier: 3,
+        name: 'Solar Inferno',
+        subtitle: 'White-hot mirage & relentless traps',
+        difficultyLabel: 'Extreme',
+        skyTop: 0x7c2d12,
+        skyMid: 0xea580c,
+        skyHorizon: 0xfef08a,
+        fogColor: 0xf59e42,
+        fogNear: 46,
+        fogFar: 195,
+        sunColor: 0xfff7cc,
+        sunIntensity: 2.35,
+        sunPos: [0, 36, -150],
+        hemiSky: 0xfde047,
+        hemiGround: 0x7c3e16,
+        hemiIntensity: 0.95,
+        trackColor: '#b57435',
+        trackEdgeColor: '#784517',
+        plainColor: '#c28c38',
+        grassTint: 0x9c651c,
+        canopyColor: 0x78501c,
+        mountainColor: 0x783a1e,
+        cloudColor: 0xffdfa8,
+        hasStars: false,
+        sunDiscColor: 0xffffff,
+        swatchGradient: 'linear-gradient(90deg, #ea580c, #fde047)',
+        rowSpacingMin: 15,
+        rowSpacingMax: 21,
+        doubleObstacleChance: 0.83,
+        pickupEvery: 3,
+        paceScale: 1.15,
+        aiSpeedScale: 1.11,
+        aiSkillBonus: 0.08,
+        aiSprintBonus: 0.22
+      },
+      {
+        id: 8,
+        tier: 3,
+        name: 'Obsidian Eclipse',
+        subtitle: 'Crimson corona & razor-thin gaps',
+        difficultyLabel: 'Master',
+        skyTop: 0x04030a,
+        skyMid: 0x1c0f2e,
+        skyHorizon: 0x6b1d45,
+        fogColor: 0x2a1233,
+        fogNear: 42,
+        fogFar: 185,
+        sunColor: 0xf472b6,
+        sunIntensity: 1.65,
+        sunPos: [20, 38, -160],
+        hemiSky: 0x9333ea,
+        hemiGround: 0x181326,
+        hemiIntensity: 0.95,
+        trackColor: '#3c3454',
+        trackEdgeColor: '#211c33',
+        plainColor: '#251e38',
+        grassTint: 0x4c2959,
+        canopyColor: 0x361d4a,
+        mountainColor: 0x150e24,
+        cloudColor: 0x4f2957,
+        hasStars: true,
+        sunDiscColor: 0xff6b9e,
+        swatchGradient: 'linear-gradient(90deg, #1e1b4b, #db2777)',
+        rowSpacingMin: 14,
+        rowSpacingMax: 20,
+        doubleObstacleChance: 0.88,
+        pickupEvery: 4,
+        paceScale: 1.17,
+        aiSpeedScale: 1.13,
+        aiSkillBonus: 0.09,
+        aiSprintBonus: 0.26
+      },
+      {
+        id: 9,
+        tier: 3,
+        name: 'Apex Superstorm',
+        subtitle: 'Electric midnight tempest & peak speed',
+        difficultyLabel: 'Apex Legend',
+        skyTop: 0x030712,
+        skyMid: 0x0c2442,
+        skyHorizon: 0x0891b2,
+        fogColor: 0x0d2b45,
+        fogNear: 40,
+        fogFar: 180,
+        sunColor: 0x67e8f9,
+        sunIntensity: 1.75,
+        sunPos: [-24, 48, -140],
+        hemiSky: 0x22d3ee,
+        hemiGround: 0x101d2b,
+        hemiIntensity: 1.0,
+        trackColor: '#2d455e',
+        trackEdgeColor: '#192a3d',
+        plainColor: '#1a2c3d',
+        grassTint: 0x1f566e,
+        canopyColor: 0x183d4f,
+        mountainColor: 0x0b1929,
+        cloudColor: 0x295270,
+        hasStars: true,
+        sunDiscColor: 0xa5f3fc,
+        swatchGradient: 'linear-gradient(90deg, #0284c7, #22d3ee)',
+        rowSpacingMin: 13,
+        rowSpacingMax: 19,
+        doubleObstacleChance: 0.92,
+        pickupEvery: 4,
+        paceScale: 1.20,
+        aiSpeedScale: 1.15,
+        aiSkillBonus: 0.10,
+        aiSprintBonus: 0.30
       }
     ];
 
@@ -1155,6 +1461,8 @@
     function loadSaveData() {
       const defaults = {
         unlockedLevel: 1,
+        currentTier: 1,
+        wonBiomes: [],
         bestTimes: {},
         settings: {
           sound: true,
@@ -1165,8 +1473,18 @@
         const raw = localStorage.getItem(CONFIG.STORAGE_KEY);
         if (!raw) return defaults;
         const parsed = JSON.parse(raw);
+        const legacyUnlocked = Number(parsed.unlockedLevel) || 1;
+        const wonBiomes = Array.isArray(parsed.wonBiomes)
+          ? [...new Set(parsed.wonBiomes.map(Number).filter((n) => n >= 1 && n <= LEVELS.length))]
+          : Array.from({ length: Math.max(0, Math.min(3, legacyUnlocked - 1)) }, (_, i) => i + 1);
+        const tier1Done = [1, 2, 3].every((id) => wonBiomes.includes(id));
+        const tier2Done = [4, 5, 6].every((id) => wonBiomes.includes(id));
+        const inferredTier = tier2Done ? 3 : tier1Done ? 2 : 1;
+        const unlockedLevel = Math.min(LEVELS.length, Math.max(tier2Done ? 7 : tier1Done ? 4 : 1, legacyUnlocked));
         return {
-          unlockedLevel: Math.min(3, Math.max(1, Number(parsed.unlockedLevel) || 1)),
+          unlockedLevel,
+          currentTier: Math.max(inferredTier, Math.min(3, Number(parsed.currentTier) || 1)),
+          wonBiomes,
           bestTimes: parsed.bestTimes && typeof parsed.bestTimes === 'object' ? parsed.bestTimes : {},
           settings: {
             sound: parsed.settings?.sound !== false,
@@ -2345,7 +2663,7 @@
         this.plainMat.needsUpdate = true;
 
         // Tint canopies per level
-        const baseCanopy = level.id === 3 ? 0x2d4a3a : level.id === 2 ? 0x5c6e2c : 0x4f7c33;
+        const baseCanopy = level.canopyColor || 0x4f7c33;
         for (let i = 0; i < this.treeCount; i++) {
           _color.setHex(baseCanopy).offsetHSL((Math.random() - 0.5) * 0.04, 0, (Math.random() - 0.5) * 0.08);
           this.treeCanopies.setColorAt(i, _color);
@@ -2683,9 +3001,10 @@
           }
 
           // Place a Meat or Speed Orb pickup either in the open lane or mid-way to next row
-          if (rowCount % 2 === 0) {
+          const pickupEvery = level.pickupEvery || 2;
+          if (rowCount % pickupEvery === 0) {
             const openLane = lanes[2];
-            const isOrb = rowCount % 4 === 2;
+            const isOrb = rowCount % (pickupEvery * 2) === pickupEvery;
             const pickupZ = z - spacing * 0.45;
             if (pickupZ > endZ) {
               this.schedule.push({
@@ -3132,11 +3451,14 @@
         }
       }
 
-      // Dodge or jump obstacles based on AI skill
+      // Dodge or jump obstacles based on AI skill + biome tier bonus
+      const effectiveSkill = Math.min(0.98, ai.profile.skill + (level.aiSkillBonus || 0));
+      const effectiveSprintProb = ai.profile.sprintProb + (level.aiSprintBonus || 0);
+
       if (threatAhead && ai.aiDecisionCooldown <= 0) {
         const dist = ai.z - threatAhead.z;
         if (dist < 17) {
-          const succeeds = Math.random() < ai.profile.skill;
+          const succeeds = Math.random() < effectiveSkill;
           if (succeeds) {
             // Try switching to an adjacent lane that isn't blocked near threatAhead.z
             const candidates = [];
@@ -3152,16 +3474,16 @@
 
             if (safeLanes.length > 0 && Math.random() < 0.72) {
               ai.laneIndex = safeLanes[Math.floor(Math.random() * safeLanes.length)];
-              ai.aiDecisionCooldown = 0.45;
+              ai.aiDecisionCooldown = Math.max(0.24, 0.45 - (level.tier - 1) * 0.08);
             } else if (ai.y <= 0.01 && dist < 11) {
               ai.vy = CONFIG.JUMP_VELOCITY;
-              ai.aiDecisionCooldown = 0.55;
+              ai.aiDecisionCooldown = Math.max(0.32, 0.55 - (level.tier - 1) * 0.08);
             }
           } else {
             ai.aiDecisionCooldown = 0.35;
           }
         }
-      } else if (nearestPickup && !threatAhead && ai.aiDecisionCooldown <= 0 && ai.profile.skill > 0.8) {
+      } else if (nearestPickup && !threatAhead && ai.aiDecisionCooldown <= 0 && effectiveSkill > 0.8) {
         const dz = ai.z - nearestPickup.z;
         if (dz < 16 && nearestPickup.lane !== ai.laneIndex) {
           const safe = !activeItems.some((other) =>
@@ -3171,13 +3493,13 @@
           );
           if (safe) {
             ai.laneIndex = nearestPickup.lane;
-            ai.aiDecisionCooldown = 0.6;
+            ai.aiDecisionCooldown = 0.5;
           }
         }
       }
 
       // AI Sprint decision + Stamina
-      if (!ai.wantsSprint && ai.stamina > 68 && !threatAhead && Math.random() < ai.profile.sprintProb * dt) {
+      if (!ai.wantsSprint && ai.stamina > 64 && !threatAhead && Math.random() < effectiveSprintProb * dt) {
         ai.wantsSprint = true;
       } else if (ai.wantsSprint && (ai.stamina < 14 || threatAhead)) {
         ai.wantsSprint = false;
@@ -3194,7 +3516,7 @@
       ai.profile.levelScale = level.aiSpeedScale;
     }
 
-    function stepRacerPhysics(racer, dt, effects, audio) {
+    function stepRacerPhysics(racer, dt, effects, audio, paceScale = 1.0) {
       if (racer.orbTimer > 0) racer.orbTimer = Math.max(0, racer.orbTimer - dt);
       if (racer.stumbleTimer > 0) racer.stumbleTimer = Math.max(0, racer.stumbleTimer - dt);
 
@@ -3209,11 +3531,11 @@
       }
 
       // Target forward speed
-      let targetSpeed = CONFIG.BASE_SPEED;
+      let targetSpeed = CONFIG.BASE_SPEED * paceScale;
       if (racer.orbTimer > 0) {
-        targetSpeed = CONFIG.ORB_BOOST_SPEED;
+        targetSpeed = CONFIG.ORB_BOOST_SPEED * paceScale;
       } else if (racer.isSprinting) {
-        targetSpeed = CONFIG.SPRINT_SPEED;
+        targetSpeed = CONFIG.SPRINT_SPEED * paceScale;
       }
 
       if (!racer.isPlayer && racer.profile) {
@@ -3350,7 +3672,8 @@
 
         this.state = 'MENU'; // MENU | LEVEL_SELECT | SETTINGS | COUNTDOWN | RACING | PAUSED | RESULTS
         this.previousScreenBeforeSettings = 'MENU';
-        this.currentLevelIndex = 0;
+        this.viewTier = this.saveData.currentTier || 1;
+        this.currentLevelIndex = Math.max(0, Math.min(LEVELS.length - 1, (this.viewTier - 1) * 3));
         this.raceTime = 0;
         this.countdownTimer = 0;
         this.lastCountdownStep = 0;
@@ -3389,7 +3712,7 @@
 
         this._bindUI();
         this._applyQuality(this.saveData.settings.quality);
-        this._loadPreviewLevel(0);
+        this._loadPreviewLevel(this.currentLevelIndex);
         this._syncSettingsUI();
         this._startLoop();
       }
@@ -3651,36 +3974,114 @@
           document.getElementById('speed-lines').style.opacity = '0';
         }
         if (nextState === 'LEVEL_SELECT') {
+          this.viewTier = this.saveData.currentTier || 1;
           this._renderLevelGrid();
         }
       }
 
       _renderLevelGrid() {
+        const tierInfo = TIERS.find((t) => t.id === this.viewTier) || TIERS[0];
+        const tierLevels = LEVELS.filter((l) => l.tier === this.viewTier);
+        const wonInTier = tierLevels.filter((l) => this.saveData.wonBiomes.includes(l.id)).length;
+
+        const screenLevels = document.getElementById('screen-levels');
+        const panel = screenLevels?.querySelector('.panel');
         const grid = document.getElementById('level-grid');
+        if (!grid) return;
+
+        let headingEl = document.getElementById('levels-heading') || panel?.querySelector('.section-heading');
+        if (headingEl) {
+          headingEl.id = 'levels-heading';
+          headingEl.textContent = tierInfo.name;
+        }
+
+        let subtitleEl = document.getElementById('levels-subtitle') || panel?.querySelector('.subtitle');
+        if (subtitleEl) {
+          subtitleEl.id = 'levels-subtitle';
+          subtitleEl.textContent = tierInfo.description;
+        }
+
+        let tabsEl = document.getElementById('tier-tabs');
+        let progressEl = document.getElementById('tier-progress-text');
+        if ((!tabsEl || !progressEl) && panel) {
+          const bar = document.createElement('div');
+          bar.className = 'tier-bar';
+          bar.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:10px 0 4px 0;';
+          if (!tabsEl) {
+            tabsEl = document.createElement('div');
+            tabsEl.id = 'tier-tabs';
+            tabsEl.className = 'tier-tabs';
+            tabsEl.setAttribute('role', 'tablist');
+            tabsEl.setAttribute('aria-label', 'Biome Difficulty Tiers');
+            tabsEl.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;';
+          }
+          if (!progressEl) {
+            progressEl = document.createElement('div');
+            progressEl.id = 'tier-progress-text';
+            progressEl.className = 'tier-progress-text';
+            progressEl.style.cssText = 'font-size:0.85rem;font-weight:700;color:#fbbf24;font-variant-numeric:tabular-nums;';
+          }
+          bar.appendChild(tabsEl);
+          bar.appendChild(progressEl);
+          panel.insertBefore(bar, grid);
+        }
+
+        if (progressEl) {
+          progressEl.textContent = `${wonInTier} / ${tierLevels.length} Won`;
+        }
+
+        if (tabsEl) {
+          tabsEl.innerHTML = '';
+          TIERS.forEach((tier) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `tier-tab${tier.id === this.viewTier ? ' active' : ''}`;
+            btn.disabled = tier.id > this.saveData.currentTier;
+            btn.textContent = `Tier ${tier.id} · ${tier.badge}`;
+            btn.addEventListener('click', () => {
+              this.viewTier = tier.id;
+              this._loadPreviewLevel((tier.id - 1) * 3);
+              this._renderLevelGrid();
+            });
+            tabsEl.appendChild(btn);
+          });
+        }
+
         grid.innerHTML = '';
-        LEVELS.forEach((lvl, idx) => {
+        tierLevels.forEach((lvl) => {
+          const globalIdx = LEVELS.findIndex((item) => item.id === lvl.id);
           const unlocked = lvl.id <= this.saveData.unlockedLevel;
+          const isWon = this.saveData.wonBiomes.includes(lvl.id);
           const best = this.saveData.bestTimes[lvl.id];
           const card = document.createElement('button');
           card.type = 'button';
           card.className = 'level-card';
           card.disabled = !unlocked;
+
+          const statusText = !unlocked
+            ? 'Locked'
+            : isWon
+              ? `<span class="level-best">Won · ${formatTime(best)}</span>`
+              : best != null
+                ? `Best ${formatTime(best)} · Win 1st to clear`
+                : 'Win 1st to clear';
+
           card.innerHTML = `
             <div>
               <div class="level-swatch" style="background:${lvl.swatchGradient};"></div>
-              <h3 class="level-name" style="margin-top:12px;">${lvl.id}. ${lvl.name}</h3>
+              <h3 class="level-name" style="margin-top:12px;">${lvl.name}</h3>
               <div class="level-meta" style="margin-top:4px;">${lvl.subtitle}</div>
             </div>
             <div class="level-meta">
               <span>${lvl.difficultyLabel}</span>
               <span>·</span>
-              <span>${unlocked ? (best != null ? `<span class="level-best">Best ${formatTime(best)}</span>` : 'No record yet') : 'Locked'}</span>
+              <span>${statusText}</span>
             </div>
           `;
           if (unlocked) {
             card.addEventListener('click', () => {
               this.audio.unlock();
-              this.startRace(idx);
+              this.startRace(globalIdx);
             });
           }
           grid.appendChild(card);
@@ -3763,7 +4164,7 @@
         });
         document.getElementById('btn-pause-menu').addEventListener('click', () => {
           this.worldObjects.clearActive();
-          this._loadPreviewLevel(0);
+          this._loadPreviewLevel(Math.max(0, Math.min(LEVELS.length - 1, (this.saveData.currentTier - 1) * 3)));
           this._setScreenState('MENU');
         });
 
@@ -3774,7 +4175,7 @@
         });
         document.getElementById('btn-results-menu').addEventListener('click', () => {
           this.worldObjects.clearActive();
-          this._loadPreviewLevel(0);
+          this._loadPreviewLevel(Math.max(0, Math.min(LEVELS.length - 1, (this.saveData.currentTier - 1) * 3)));
           this._setScreenState('MENU');
         });
       }
@@ -3842,18 +4243,51 @@
         this.audio.playFinish(playerRank === 1);
         this.audio.setMusicEnergy(0.35);
 
-        // Save best time and level unlock
+        // Save best time, won biomes, and 3-tier biome refresh progression
         const prevBest = this.saveData.bestTimes[level.id];
         const isNewBest = prevBest == null || this.player.finishTime < prevBest;
         if (isNewBest) {
           this.saveData.bestTimes[level.id] = this.player.finishTime;
         }
+
         let unlockedMsg = '';
-        if (playerRank <= 2 && level.id < LEVELS.length && this.saveData.unlockedLevel < level.id + 1) {
-          this.saveData.unlockedLevel = level.id + 1;
-          unlockedMsg = `Unlocked: ${LEVELS[level.id].name}!`;
-        } else if (playerRank > 2 && level.id < LEVELS.length && this.saveData.unlockedLevel === level.id) {
-          unlockedMsg = 'Finish 1st or 2nd to unlock the next track.';
+        if (playerRank === 1) {
+          if (!this.saveData.wonBiomes.includes(level.id)) {
+            this.saveData.wonBiomes.push(level.id);
+          }
+          if (level.id < LEVELS.length && this.saveData.unlockedLevel < level.id + 1) {
+            this.saveData.unlockedLevel = level.id + 1;
+          }
+
+          const tierLevels = LEVELS.filter((l) => l.tier === level.tier);
+          const allTierWon = tierLevels.every((l) => this.saveData.wonBiomes.includes(l.id));
+
+          if (allTierWon && level.tier === 1) {
+            this.saveData.currentTier = Math.max(this.saveData.currentTier, 2);
+            this.saveData.unlockedLevel = Math.max(this.saveData.unlockedLevel, 4);
+            this.viewTier = 2;
+            unlockedMsg = 'All 3 biomes won! Biomes refreshed to Tier 2: Apex Gauntlet!';
+          } else if (allTierWon && level.tier === 2) {
+            this.saveData.currentTier = 3;
+            this.saveData.unlockedLevel = Math.max(this.saveData.unlockedLevel, 7);
+            this.viewTier = 3;
+            unlockedMsg = 'All 3 Apex biomes completed! Biomes refreshed to Tier 3: Legend Trials!';
+          } else if (allTierWon && level.tier === 3) {
+            unlockedMsg = 'All 9 Biomes Conquered! You are the Apex Cheetah Champion!';
+          } else if (level.id < LEVELS.length) {
+            const nextLvl = LEVELS[level.id];
+            if (nextLvl.tier === level.tier) {
+              unlockedMsg = `Biome Won! Unlocked ${nextLvl.name}.`;
+            } else {
+              const remaining = tierLevels.filter((l) => !this.saveData.wonBiomes.includes(l.id)).map((l) => l.name);
+              unlockedMsg = `Biome Won! Win ${remaining.join(', ')} to unlock the next tier.`;
+            }
+          }
+        } else {
+          const alreadyWon = this.saveData.wonBiomes.includes(level.id);
+          unlockedMsg = alreadyWon
+            ? 'Finish 1st in all 3 tier biomes to advance.'
+            : 'Finish 1st place to win this biome and advance!';
         }
         saveGameData(this.saveData);
 
@@ -3880,6 +4314,10 @@
         const nextBtn = document.getElementById('btn-next-level');
         const hasNext = this.currentLevelIndex < LEVELS.length - 1 && this.saveData.unlockedLevel >= level.id + 1;
         nextBtn.style.display = hasNext ? 'inline-flex' : 'none';
+        if (hasNext) {
+          const nextLvl = LEVELS[this.currentLevelIndex + 1];
+          nextBtn.textContent = nextLvl.tier > level.tier ? `Enter Tier ${nextLvl.tier}` : 'Next Biome';
+        }
 
         this._setScreenState('RESULTS');
       }
@@ -4022,7 +4460,7 @@
               if (!ai.finished) updateAIRacer(ai, this.player, level, this.worldObjects.activeItems, dt);
             }
             for (const r of this.allRacers) {
-              stepRacerPhysics(r, dt, this.effects, this.audio);
+              stepRacerPhysics(r, dt, this.effects, this.audio, level.paceScale || 1.0);
               if (!r.finished && r.z <= -CONFIG.RACE_DISTANCE) {
                 r.finished = true;
                 r.finishTime = this.raceTime;
